@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CBSE Class 12 Marksheet</title>
+    <meta name="description"
+        content="CBSE Class 12 Senior Secondary Examination Marksheet - Central Board of Secondary Education">
+    <link rel="stylesheet" href="style.css">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;600;700&family=Roboto:wght@400;500;700&family=Noto+Serif:wght@400;700&display=swap"
+        rel="stylesheet">
+    <!-- PDF Download Libraries -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+</head>
+
+<body>
+    <!-- Edit Panel Toggle Button -->
+    <button id="editToggleBtn" class="edit-toggle-btn" onclick="toggleEditPanel()">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
+            <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
+        </svg>
+        <span>Edit Details</span>
+    </button>
+
+    <!-- Print Button -->
+    <button id="printBtn" class="print-btn" onclick="window.print()">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="6 9 6 2 18 2 18 9" />
+            <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
+            <rect x="6" y="14" width="12" height="8" />
+        </svg>
+        <span>Print</span>
+    </button>
+
+    <!-- Download PDF Button -->
+    <button id="downloadBtn" class="download-btn" onclick="downloadPDF()">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+            <polyline points="7 10 12 15 17 10" />
+            <line x1="12" y1="15" x2="12" y2="3" />
+        </svg>
+        <span>Download PDF</span>
+    </button>
+
+    <!-- Edit Panel (Sidebar) -->
+    <div id="editPanel" class="edit-panel">
+        <div class="edit-panel-header">
+            <h2>✏️ Edit Marksheet Details</h2>
+            <button class="close-panel-btn" onclick="toggleEditPanel()">✕</button>
+        </div>
+        <div class="edit-panel-body">
+            <!-- AI Generator Section -->
+            <div class="edit-section ai-generator">
+                <h3>🤖 AI Marksheet Generator</h3>
+                <p class="ai-hint">Use <strong>NVIDIA Nemotron Nano</strong> to generate data</p>
+                <div class="edit-field">
+                    <label for="aiPrompt">Describe the student & marks</label>
+                    <textarea id="aiPrompt"
+                        placeholder="e.g., A student named Rahul Sharma from Govt School Badli, roll 9876543, scored 90+ in all subjects..."></textarea>
+                </div>
+                <button id="aiGenerateBtn" class="ai-btn" onclick="generateWithAI()">
+                    <span class="btn-icon">✨</span>
+                    <span class="btn-text">Generate with AI</span>
+                </button>
+            </div>
+
+            <!-- Marksheet Type & Style -->
+            <div class="edit-section">
+                <h3>📄 Marksheet Style</h3>
+                <div class="edit-field">
+                    <label for="marksheetType">Class</label>
+                    <select id="marksheetType" onchange="updateMarksheetType(this.value)">
+                        <option value="12">Class XII (Senior Secondary)</option>
+                        <option value="10">Class X (Secondary)</option>
+                    </select>
+                </div>
+                <div class="edit-field">
+                    <label for="marksheetStyle">Design Style</label>
+                    <select id="marksheetStyle" onchange="updateMarksheetStyle(this.value)">
+                        <option value="official">Official CBSE (Classic)</option>
+                        <option value="modern">Modern Digital</option>
+                        <option value="premium">Premium Gold</option>
+                        <option value="minimal">Minimalist Clean</option>
+                        <option value="certificate">Certificate of Merit</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- API Info -->
+            <div class="edit-section">
+                <h3>🔑 API Settings</h3>
+                <div class="edit-field">
+                    <label for="editApiKey">OpenRouter API Key</label>
+                    <input type="password" id="editApiKey" placeholder="sk-or-v1-..."
+                        oninput="updateApiKey(this.value)">
+                </div>
+                <div class="edit-field">
+                    <label for="editAiModel">AI Model</label>
+                    <input type="text" id="editAiModel"
+                        placeholder="e.g., google/gemini-2.0-flash-lite-preview-02-05:free"
+                        oninput="updateAiModel(this.value)">
+                </div>
+                <p class="ai-hint" style="margin-top: -8px;">Changes are saved locally. <a
+                        href="https://openrouter.ai/keys" target="_blank" style="color: var(--primary-color);">Get a new
+                        key here</a></p>
+            </div>
+
+            <!-- Header Details -->
+            <div class="edit-section">
+                <h3>🏛️ Header Details</h3>
+                <div class="edit-field">
+                    <label for="editSerialNo">Serial No.</label>
+                    <input type="text" id="editSerialNo" value="0002879" oninput="updateField('serialNo', this.value)">
+                </div>
+                <div class="edit-field">
+                    <label for="editCaseNo">Case No.</label>
+                    <input type="text" id="editCaseNo" value="D218/60652/0158"
+                        oninput="updateField('caseNo', this.value)">
+                </div>
+                <div class="edit-field">
+                    <label for="editCaseNo2">Case No. 2</label>
+                    <input type="text" id="editCaseNo2" value="CASE NO.:D23DD556154"
+                        oninput="updateField('caseNo2', this.value)">
+                </div>
+            </div>
+
+            <!-- Student Details -->
+            <div class="edit-section">
+                <h3>👤 Student Details</h3>
+                <div class="edit-field">
+                    <label for="editName">Name</label>
+                    <input type="text" id="editName" value="ROOPA" oninput="updateField('studentName', this.value)">
+                </div>
+                <div class="edit-field">
+                    <label for="editMotherName">Mother's Name</label>
+                    <input type="text" id="editMotherName" value="LALITA"
+                        oninput="updateField('motherName', this.value)">
+                </div>
+                <div class="edit-field">
+                    <label for="editFatherName">Father's Name</label>
+                    <input type="text" id="editFatherName" value="BIRJU SAHU"
+                        oninput="updateField('fatherName', this.value)">
+                </div>
+                <div class="edit-field">
+                    <label for="editDOB">Date of Birth</label>
+                    <input type="text" id="editDOB" value="XXXXXXXX" oninput="updateField('dob', this.value)">
+                </div>
+                <div class="edit-field">
+                    <label for="editRollNo">Roll No.</label>
+                    <input type="text" id="editRollNo" value="9653435" oninput="updateField('rollNo', this.value)">
+                </div>
+                <div class="edit-field">
+                    <label for="editSchool">School</label>
+                    <input type="text" id="editSchool" value="60652-GOVT SARVODAYA KANYA VIDYALAYA BADLI DELHI"
+                        oninput="updateField('school', this.value)">
+                </div>
+                <div class="edit-field">
+                    <label for="editSchoolStep">School Step</label>
+                    <input type="text" id="editSchoolStep" value="SENIOR SECONDARY"
+                        oninput="updateField('schoolStep', this.value)">
+                </div>
+            </div>
+
+            <!-- Subject Marks - rendered dynamically -->
+            <div class="edit-section">
+                <h3>📚 Subject Marks</h3>
+                <div id="subjectEditContainer"></div>
+            </div>
+
+            <!-- Result -->
+            <div class="edit-section">
+                <h3>📋 Result</h3>
+                <div class="edit-field">
+                    <label for="editResult">Result</label>
+                    <select id="editResult" onchange="updateField('result', this.value)">
+                        <option value="PASS" selected>PASS</option>
+                        <option value="FAIL">FAIL</option>
+                        <option value="COMPARTMENT">COMPARTMENT</option>
+                    </select>
+                </div>
+                <div class="edit-field">
+                    <label for="editPlace">Place</label>
+                    <input type="text" id="editPlace" value="Delhi" oninput="updateField('place', this.value)">
+                </div>
+                <div class="edit-field">
+                    <label for="editDate">Date</label>
+                    <input type="text" id="editDate" value="22/05/2023" oninput="updateField('date', this.value)">
+                </div>
+            </div>
+
+
+            <!-- Page Appearance -->
+            <div class="edit-section">
+                <h3>🎨 Page Appearance</h3>
+                <div class="edit-field">
+                    <label>Theme Presets</label>
+                    <div class="theme-grid">
+                        <button class="theme-btn active" style="background: linear-gradient(135deg, #667eea, #764ba2);"
+                            onclick="setTheme('default')"></button>
+                        <button class="theme-btn" style="background: linear-gradient(135deg, #11998e, #38ef7d);"
+                            onclick="setTheme('emerald')"></button>
+                        <button class="theme-btn" style="background: linear-gradient(135deg, #ee0979, #ff6a00);"
+                            onclick="setTheme('sunset')"></button>
+                        <button class="theme-btn" style="background: linear-gradient(135deg, #00c6ff, #0072ff);"
+                            onclick="setTheme('ocean')"></button>
+                        <button class="theme-btn" style="background: linear-gradient(135deg, #8e2de2, #4a00e0);"
+                            onclick="setTheme('royal')"></button>
+                        <button class="theme-btn" style="background: linear-gradient(135deg, #f12711, #f5af19);"
+                            onclick="setTheme('fire')"></button>
+                        <button class="theme-btn" style="background: #232526;" onclick="setTheme('dark')"></button>
+                        <button class="theme-btn" style="background: #ffffff; border: 1px solid #ddd;"
+                            onclick="setTheme('light')"></button>
+                    </div>
+                </div>
+                <div class="edit-field">
+                    <label for="customColor">Custom Page Color</label>
+                    <input type="color" id="customColor" oninput="setCustomColor(this.value)">
+                </div>
+                <div class="edit-field">
+                    <label for="principalSignatureUpload">Principal Signature</label>
+                    <input type="file" id="principalSignatureUpload" class="file-input" accept="image/*"
+                        onchange="handleSignatureUpload(event)">
+                    <div class="signature-preview-container">
+                        <div class="preview-label">Current Signature:</div>
+                        <div id="signaturePreview" class="signature-preview">
+                            <span class="no-sig-text">No signature uploaded</span>
+                        </div>
+                        <button class="reset-sig-btn" onclick="resetSignature()">Reset to Default</button>
+                    </div>
+                </div>
+            </div>
+
+            <button class="save-btn" onclick="saveChanges()">💾 Save All Changes</button>
+        </div>
+    </div>
+
+    <!-- Overlay -->
+    <div id="overlay" class="overlay" onclick="toggleEditPanel()"></div>
+
+    <!-- Marksheet -->
+    <div class="marksheet-container" id="marksheetContainer">
+        <div class="marksheet">
+            <!-- Decorative Border -->
+            <div class="border-outer">
+                <div class="border-inner">
+                    <!-- Serial Number & Header -->
+                    <div class="header-top">
+                        <div class="serial-box">
+                            <div class="serial-label">क्रम संख्या<br>S. No.</div>
+                            <div class="serial-number" id="serialNo">0002879</div>
+                        </div>
+                        <div class="header-right-info">
+                            <div class="duplicate-text"></div>
+                            <div class="case-no" id="caseNo">D218/60652/0158</div>
+                            <div class="case-no2" id="caseNo2">CASE NO.:D23DD556154</div>
+                        </div>
+                    </div>
+
+                    <!-- Board Name -->
+                    <div class="board-name">
+                        <div class="board-hindi">केन्द्रीय माध्यमिक शिक्षा बोर्ड</div>
+                        <div class="board-english">CENTRAL BOARD OF SECONDARY EDUCATION</div>
+                        <div class="board-sub-hindi">विषयवार निष्पादन का विवरण / अंक विवरणिका</div>
+                        <div class="board-sub-english">STATEMENT OF SUBJECT WISE PERFORMANCE / MARKS STATEMENT</div>
+                    </div>
+
+                    <!-- Examination Title -->
+                    <div class="exam-title">
+                        <strong>DELHI SENIOR SECONDARY SCH EXAMINATION 2024</strong>
+                    </div>
+
+                    <!-- Student Details -->
+                    <div class="student-details">
+                        <div class="detail-row">
+                            <div class="detail-left">
+                                <span class="detail-label">नाम Name</span>
+                                <span class="detail-value" id="studentName">ROOPA</span>
+                            </div>
+                            <div class="detail-right">
+                                <span class="detail-label">अनुक्रमांक Roll No.</span>
+                                <span class="detail-value" id="rollNo">9653435</span>
+                            </div>
+                        </div>
+                        <div class="detail-row">
+                            <div class="detail-left">
+                                <span class="detail-label">माता का नाम Mother's Name</span>
+                                <span class="detail-value" id="motherName">LALITA</span>
+                            </div>
+                        </div>
+                        <div class="detail-row">
+                            <div class="detail-left">
+                                <span class="detail-label">पिता का नाम Father's Name</span>
+                                <span class="detail-value" id="fatherName">BIRJU SAHU</span>
+                            </div>
+                        </div>
+                        <div class="detail-row">
+                            <div class="detail-left">
+                                <span class="detail-label">जन्म तिथि Date of Birth</span>
+                                <span class="detail-value" id="dob">XXXXXXXX</span>
+                            </div>
+                        </div>
+                        <div class="detail-row">
+                            <div class="detail-left full-width">
+                                <span class="detail-label">विद्यालय School</span>
+                                <span class="detail-value" id="school">60652-GOVT SARVODAYA KANYA VIDYALAYA BADLI
+                                    DELHI</span>
+                            </div>
+                        </div>
+                        <div class="detail-row">
+                            <div class="detail-left full-width">
+                                <span class="detail-label">स्कूल स्टेप School Step</span>
+                                <span class="detail-value" id="schoolStep">SENIOR SECONDARY</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Marks Table -->
+                    <table class="marks-table" id="marksTable">
+                        <thead>
+                            <tr>
+                                <th rowspan="2" class="col-code">विषय कोड<br>SUB<br>CODE</th>
+                                <th rowspan="2" class="col-subject">विषय SUBJECT</th>
+                                <th colspan="3" class="col-marks-header">प्राप्तांक MARKS OBTAINED</th>
+                                <th rowspan="2" class="col-words">योग शब्दों में<br>TOTAL IN WORDS</th>
+                                <th rowspan="2" class="col-grade">ग्रेड<br>GRADE</th>
+                                <th rowspan="2" class="col-gp">ग्रेड बिंदु (जी पी)<br>GRADE<br>POINT (GP)</th>
+                            </tr>
+                            <tr>
+                                <th class="col-th">लि.<br>TH</th>
+                                <th class="col-pr">श्रे/आ.मू.<br>PR/IA</th>
+                                <th class="col-total">योग<br>TOTAL</th>
+                            </tr>
+                        </thead>
+                        <tbody id="marksBody">
+                            <!-- Rows will be generated by JS -->
+                        </tbody>
+                    </table>
+
+                    <!-- CGPA -->
+                    <div class="cgpa-row">
+                        <span>संचयी ग्रेड बिंदु औसत (सी जी पी ए)/Cumulative Grade Point Average (CGPA)</span>
+                    </div>
+
+                    <!-- Result -->
+                    <div class="result-row">
+                        <span class="result-label">परिणाम Result</span>
+                        <span class="result-value" id="result">PASS</span>
+                    </div>
+
+                    <!-- Abbreviations -->
+                    <div class="abbreviations">
+                        <div class="abbr-title">संक्षिप्तियों का अर्थ : Abbreviations</div>
+                        <div class="abbr-item">AB : विषय में अनुपस्थित Absent in the Subject</div>
+                        <div class="abbr-item">EX : छूट-प्राप्त Exempted</div>
+                        <div class="abbr-item">FP : प्रयोगात्मक में असफल Fail in Practical</div>
+                        <div class="abbr-item">FT : लिखित में असफल Fail in Theory</div>
+                        <div class="abbr-item">PR : प्रयोगात्मक Practical</div>
+                        <div class="abbr-item">IA : आंतरिक मूल्यांकन Internal Assessment</div>
+                        <div class="abbr-item">** : सिद्धांत/प्रायोगिक कौशल/व्यावहारिक/आंतरिक मूल्यांकन में अनुपस्थित
+                        </div>
+                        <div class="abbr-item" style="margin-left: 20px;">Absent in Theory / Practical Skill / Practical
+                            / Internal Assessment</div>
+                    </div>
+
+                    <!-- Footer Section -->
+                    <div class="footer-section">
+                        <div class="footer-left">
+                            <div class="place-date">
+                                <div><span class="footer-label">दिल्ली</span> <span id="place">Delhi</span></div>
+                                <div><span class="footer-label">दिनांक Dated</span></div>
+                                <div id="date" class="date-value">22/05/2023</div>
+                            </div>
+                        </div>
+                        <div class="footer-right">
+                            <div class="signatory-box">
+                                <div class="signature-line" id="principalSignatureContainer">
+                                    <img src="ChatGPT Image Feb 26, 2026, 04_12_29 PM.png" alt="Principal Signature"
+                                        id="principalSignatureImg" class="uploaded-signature-img">
+                                </div>
+                                <div class="signatory-designation">Principal Signature</div>
+                                <div class="signatory-hindi">प्रधानाचार्य के हस्ताक्षर</div>
+                                <div class="signatory-board">Central Board of Secondary Education</div>
+                                <div class="signatory-region">Regional Office Delhi</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Notes -->
+                    <div class="notes-section">
+                        <div class="note-item">
+                            <strong>टिप्पणी/Note :</strong> सीजीपीए श्रेणी की योजना के अनुसार अतिरिक्त छठे विषय को
+                            छोड़कर सभी विषयों में अर्जित ग्रेड बिंदुओं का औसत है।
+                        </div>
+                        <div class="note-item note-english">
+                            The CGPA is the average of Grade Points obtained in all the subjects excluding additional
+                            6th subject as per Scheme of Studies.
+                        </div>
+                        <div class="note-item">
+                            ग्रेड बिंदु 2010 परीक्षा से केवल कक्षा 10 वी के लिए लागू है।
+                        </div>
+                        <div class="note-item note-english">
+                            Grade Point applicable for X only w.e.f. 2010 Examination.
+                        </div>
+                        <div class="note-item">
+                            ग्रेड बिंदु की निर्देशात्मक समतल्यता तथा अंकों की प्रतिशतता को निम्नानुसार निर्धारित किया जा
+                            सकता है :
+                        </div>
+                        <div class="note-item note-english">
+                            An indicative equivalence of Grade Point and Percentage of Marks can be assessed as follows
+                            :
+                        </div>
+                        <div class="note-item note-small">
+                            ➤ विषयवार, अंकों की निर्देशात्मक प्रतिशतता = 9.5 X विषय का जी पी Subject wise indicative
+                            percentage of marks = 9.5 X GP of the subject.
+                        </div>
+                        <div class="note-item note-small">
+                            ➤ अंकों की कुल निर्देशात्मक प्रतिशतता = 9.5 X सीजीपीए Overall indicative percentage of marks
+                            = 9.5 X CGPA
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Himanshu AI Chat Assistant -->
+    <div id="himanshuChatBtn" class="chat-toggle-btn" onmouseover="openHimanshuChat()" onclick="toggleHimanshuChat()">
+        <img src="https://ui-avatars.com/api/?name=H&background=667eea&color=fff" alt="Himanshu AI" class="chat-avatar">
+        <div class="chat-status-pulse"></div>
+        <span class="chat-btn-text">Chat with Himu</span>
+    </div>
+
+    <div id="himanshuChatWindow" class="himanshu-chat-window">
+        <div class="chat-header">
+            <div class="header-info">
+                <img src="https://ui-avatars.com/api/?name=H&background=fff&color=667eea" alt="Himanshu"
+                    class="header-avatar">
+                <div>
+                    <h4>Himu AI</h4>
+                    <p class="status">Online & Always Ready</p>
+                </div>
+            </div>
+            <button class="chat-close" onclick="toggleHimanshuChat()">✕</button>
+        </div>
+        <div id="chatMessages" class="chat-messages">
+            <div class="ai-msg">Hello! I'm <strong>Himanshu</strong>, your AI assistant and guide. I can help you
+                generate marks with AI, edit student details, change designs, or export your PDF. <strong>How can I help
+                    you build your marksheet today?</strong></div>
+        </div>
+        <div class="chat-input-area">
+            <input type="text" id="chatInput" placeholder="Write a message..." onkeypress="handleChatKeyPress(event)">
+            <button id="sendChatBtn" onclick="sendMessageToHimanshu()">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <line x1="22" y1="2" x2="11" y2="13"></line>
+                    <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+                </svg>
+            </button>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+
+</html>
